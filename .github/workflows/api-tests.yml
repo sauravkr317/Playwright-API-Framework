@@ -8,6 +8,31 @@ on:
     # Daily smoke run at 06:00 UTC
     - cron: '0 6 * * *'
 
+  workflow_dispatch:
+    # Manual run — pick which tagged suite to execute
+    inputs:
+      tag:
+        description: 'Test tag to run (matches @<tag> in test titles)'
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - smoke
+          - negative
+          - auth
+          - booking-create
+          - booking-read
+          - booking-update
+          - booking-delete
+          - booking-crud
+          - booking-negative
+      workers:
+        description: 'Parallel workers (1 = no parallelism)'
+        required: false
+        type: string
+        default: '1'
+
 jobs:
   api-tests:
     runs-on: ubuntu-latest
@@ -32,7 +57,15 @@ jobs:
           API_BASE_URL: ${{ vars.API_BASE_URL || 'https://restful-booker.herokuapp.com' }}
           API_USERNAME: ${{ secrets.API_USERNAME }}
           API_PASSWORD: ${{ secrets.API_PASSWORD }}
-        run: npm test
+        run: |
+          TAG="${{ inputs.tag || '' }}"
+          # Scheduled runs are the daily smoke suite
+          if [ -z "$TAG" ] && [ "${{ github.event_name }}" = "schedule" ]; then TAG=smoke; fi
+          if [ -z "$TAG" ] || [ "$TAG" = "all" ]; then
+            npm test
+          else
+            npx playwright test --grep "@$TAG" --workers=${{ inputs.workers || '1' }}
+          fi
 
       - name: Upload HTML report
         if: always()

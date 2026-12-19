@@ -87,3 +87,5 @@ npm run show-report     # open the HTML report from the last run
 ## CI
 
 `.github/workflows/api-tests.yml` runs the full suite on pushes/PRs (and daily), with the HTML report uploaded as an artifact.
+
+Manual dispatch (`workflow_dispatch`) lets you pick a tagged suite via the `tag` input: `all` (full suite), `smoke`, `negative`, `auth`, `booking-create`, `booking-read`, `booking-update`, `booking-delete`, `booking-crud`, or `booking-negative` — each matching a `@<tag>` in test titles. Scheduled runs (daily) execute the smoke suite. A `workers` input (default `1`) controls parallelism for tag runs.
